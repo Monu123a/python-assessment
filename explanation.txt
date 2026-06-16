@@ -1,0 +1,307 @@
+Problem 1: LRU Cache Implementation
+To Implement this will be using a Double linked list and map data structure.
+
+Approach & Logic 
+I merge two data structures to achieve O(1) time for get() and put():
+Hash Map – Stores the mapping between a key and the node corresponding to it which allows instant lookup.
+Doubly Linked List - remembers the order in which items are used.
+The linked list is ordered such that:
+The last item used is placed near the head.
+The item used least recently is placed near the end.
+
+How does get() work
+When a key is needed:
+If the key is not found, return -1. If the key is found, retrieve its value from the hash map.
+Since this item has just been used, we move its node to the front of the linked list, this marks it as the most recently used.
+How does put() work
+When inserting/updating a key:
+Update the value of the key if the key exists. Move the accessed node to the head.
+If the key is not found, a new node is created and inserted at the beginning of the list.
+If after insertion the cache exceeds its capacity, remove the node at the tail, as it is the least recently used, and delete its entry from the hash map.
+
+
+Due to:
+The hash map allows for constant time access to any node.
+The doubly linked list allows insertion , deletion and moving of nodes in constant time .
+
+Lets see it with a example we have to do
+
+LRUCache(5) : here we are defining a LUR cache of length 5. It means if cache gets full we need to remove the least recently used item before adding the new one
+
+put(5,6) # our cache is empty we will simply add (5,6)
+Cache = (5,6)
+
+put(2,5)
+Cache =  (2,5) (5,6)  # we are just adding pairs because our cache still has space.
+
+put(8,7)
+Cache =  (8,7) (2,5) (5,6) # we are just adding pairs because our cache still has space.
+
+put(4,3)
+Cache = (4,3) (8,7) (2,5) (5,6) # we are just adding pairs because our cache still has space.
+
+put(3,11)
+Cache = (3,11) (4,3) (8,7) (2,5) (5,6) # here our cache is full because took its length 5.
+
+get(2) # return 5
+Cache = (2,5) (3,11) (4,3) (8,7) (5,6) # here we can see pair(2,5) came in front because it was last used.
+
+get(4) # return 3
+Cache = (4,3) (2,5) (3,11) (8,7) (5,6) # here we can see pair(4,3) came in front because it was last used.
+
+put(6,9) # Now to add a new pair we need to remove the least recently used item before adding the new one which is (5,6) and add the new one.
+Cache = (6,9) (4,3) (2,5) (3,11) (8,7) # After removing the first we can see I have added a new pair to top.
+
+get(8) # return 7
+Cache = (8,7) (6,9) (4,3) (2,5) (3,11) # pair(8,7) came in front because it was last used.
+
+put(2,13) # here we are updating a pair which is already available so we don't need to remove anything we can just update it. 
+Cache = (2,13) (8,7) (6,9) (4,3) (3,11) # after updating the pair will be on top.
+
+
+
+
+
+Code for problem-1
+
+class Node:
+    def __init__(self, key=0, value=0):
+        self.key = key
+        self.value = value
+        self.prev = None
+        self.next = None
+
+
+class LRUCache:
+    def __init__(self, capacity: int):
+        self.capacity = capacity
+        self.cache = {}
+
+        # Dummy head and tail nodes
+        self.head = Node()
+        self.tail = Node()
+
+        self.head.next = self.tail
+        self.tail.prev = self.head
+
+    def _add_node(self, node):
+        node.prev = self.head
+        node.next = self.head.next
+
+        self.head.next.prev = node
+        self.head.next = node
+
+    def _remove_node(self, node):
+        prev_node = node.prev
+        next_node = node.next
+
+        prev_node.next = next_node
+        next_node.prev = prev_node
+
+    def _move_to_front(self, node):
+        self._remove_node(node)
+        self._add_node(node)
+
+    def _remove_lru(self):
+        lru = self.tail.prev
+        self._remove_node(lru)
+        return lru
+
+    def get(self, key: int) -> int:
+        if key not in self.cache:
+            return -1
+
+        node = self.cache[key]
+        self._move_to_front(node)
+        return node.value
+
+    def put(self, key: int, value: int) -> None:
+        if key in self.cache:
+            node = self.cache[key]
+            node.value = value
+            self._move_to_front(node)
+            return
+
+        if len(self.cache) >= self.capacity:
+            lru = self._remove_lru()
+            del self.cache[lru.key]
+
+        new_node = Node(key, value)
+        self.cache[key] = new_node
+        self._add_node(new_node)
+
+Time and Space Complexity of each function 
+__init__(capacity) – O(1) Time, O(capacity) Space
+The constructor initialises the cache as an empty hash map and two dummy nodes (head and tail) for the doubly linked list. In this case, the time and space complexity is constant, as only a fixed number of objects are created regardless of the size of the cache.
+ _add_node(node) – O(1) Time, O(1) Space
+This function inserts a node just after the head of the doubly linked list. This operation is just updating a few pointers. So it takes constant time and does not use any extra space.
+
+_remove_node(node) – O(1) Time, O(1) Space 
+This function deletes a node from the doubly linked list using the previous and next references. 
+_move_to_front(node) – O(1) Time, O(1) Space 
+We don’t need to traverse, since we know where the node is, hence O(1) for both time and space.
+This function removes the node from its current location and inserts it right after the head, marking it as recently used. Both operations are constant time, so overall complexity is still O(1). 
+_remove_lru() - O(1) Time, O(1) Space
+This function removes the node that is before the tail, i.e. the least recently used item. Since the tail pointer gives direct access to the node, the removal takes constant time and space.
+get(key) – O(1) Time, O(1) Space
+A hash map lets you look up a key directly, in constant time. If the key is found, the node corresponding to it is moved to the front of the linked list to mark it as recently used. Both lookup and movement operations are O(1), so the overall complexity is O(1).
+put(key, value) – O(1) Time, O(1) Space
+When a key is inserted or updated, the hash map is checked to see if the key exists. The node is then updated or inserted at the beginning of the linked list. When the cache is full, the tail node is removed, which is the least recently used. These operations have a direct access to the hash map and constant time linked list updates, so the overall complexity is still O(1).
+Complexity Overall
+Both get() and put() operations take O(1) time as the hash map provides direct access to nodes and the doubly linked list supports constant time insertion, deletion and movement of nodes.
+The total space complexity is O(capacity) because the cache can store up to capacity key-node pairs in the hash map and in the doubly linked list.
+
+What changes would be required to make the LRU Cache thread-safe?
+
+Space Complexity: O(n) Use Global Lock (The Simplest Approach)
+Wrap all get() and put() operations in a mutex (threading.Lock (Python).
+
+Code
+
+import threading
+
+class LRUCache:
+    def __init__(self, capacity):
+        self.lock = threading.Lock()
+        ...
+    
+    def get(self, key):
+        with self.lock:
+            ...
+    
+    def put(self, key, value):
+        with self.lock:
+            ...
+
+
+
+Advantages:
+
+Easy to implement and easy to reason about.
+Ensures thread safety.
+
+Cons: 
+
+Only one thread can access the cache at any time.
+May degrade performance at high concurrency
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Problem 2 
+
+Approach and Logic
+
+This problem has two parts : 1 ) Can a person attend all scheduled events ? 2 ) What is the minimum number of rooms needed to host all events ?
+
+1. can_attend_all(events) 
+
+To check whether a person can attend all events, we need to check that no two events are time overlapping.
+
+The first step is to sort all the events by start time. When we have sorted the events, we can look at them one by one, and compare each event to the one that came right before it.
+
+If the current event begins before the previous event has concluded, the two events overlap and a single person cannot attend both. If that is the case, we return False.
+
+But if an event starts at the exact moment that the last one ends, there is no conflict because the person can go from one to the other immediately. Therefore, overlaps are defined only in situations when current_start < previous_end.
+
+If we have checked all the events and there is no overlap then the person can attend all the events and we return True.
+
+2. min_rooms_required(events) 
+
+To find the minimum number of rooms needed, we need to keep track of the number of meetings happening at the same time.
+
+First, all events are ordered by their starting times. A min-heap is used to store the ending times of meetings that are currently occupying rooms.
+
+We work through each event,
+We consider the meeting that ends the soonest which is always at the top of the min-heap.
+
+If the previous meeting is over by the time current meeting starts (earliest_end <= current_start), we can reuse the same room. We delete the old end time and insert the new one.
+If the earliest meeting is not done, we need a new room so we add the ending time of the current meeting to the heap.
+
+The heap stores the end times of meetings that are in progress. Hence the size of the heap at any time is equal to the number of rooms currently in use.
+
+The maximum heap size over the whole process is the minimum number of rooms that are required to schedule all events without conflicts.
+
+With a min-heap, it is easy to find which room is available first. So we can reuse the room whenever possible and minimise the total number of rooms needed.
+
+Solution for 2nd problem
+
+import heapq
+
+
+def can_attend_all(events):
+    if not events:
+        return True
+
+    events.sort(key=lambda x: x[0])
+
+    for i in range(1, len(events)):
+        prev_end = events[i - 1][1]
+        curr_start = events[i][0]
+
+        if curr_start < prev_end:
+            return False
+
+    return True
+
+
+def min_rooms_required(events):
+    if not events:
+        return 0
+
+    events.sort(key=lambda x: x[0])
+
+    room_heap = []
+
+    for start, end in events:
+        if room_heap and room_heap[0] <= start:
+            heapq.heappop(room_heap)
+
+        heapq.heappush(room_heap, end)
+
+    return len(room_heap)
+
+
+Complexity Analysis: Time and Space
+
+can_attend_all( events )
+
+Events are sorted by their start times to check if a person can attend all events. Sorting takes O( n log n ) time where n is the number of events .
+
+We sort the events and then make a single pass through the list, comparing each event with the previous one to check for overlaps. This traversal takes O(n) time.
+
+The sorting step dominates the overall running time, so the total time complexity is:
+Time Complexity : O(n log n)
+
+The algorithm does not require any additional data structures except some variables for comparison. Thus the additional space required is:
+
+Space Complexity: O(1) (excluding the space used internally by the sorting algorithm)
+
+min_rooms_required(events)
+
+min_rooms(events)
+First of all we sort the events in the order of their starting times which will take O(n log n) time.
+Then the ending times of the active meetings are maintained in a min-heap. We can perform heap insert and delete operations for each event and each heap operation takes O(log n) time. As these operations are performed for all n events, the overall cost of heap processing is $O(n log n)
+
+By combining the sorting and heap operations we get:
+Runtime Complexity: O(n log n)
+
+The heap contains the end times of all meetings that are currently active. In the worst case, when every meeting overlaps with every other meeting, all meeting end times can be stored in the heap at once. Thus, the maximum space needed is:
+Space Complexity: O(n)
+
+
